@@ -1,5 +1,5 @@
 // Type definitions for exercise system
-export type ExerciseType = 'polish-cases' | 'verbs' | 'adjectives' | 'vocabulary';
+export type ExerciseType = 'polish-cases' | 'verbs' | 'adjectives' | 'vocabulary' | 'polish-verbs-ai';
 
 export interface ExerciseMetadata {
   id: string;

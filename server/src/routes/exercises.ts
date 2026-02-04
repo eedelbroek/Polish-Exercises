@@ -1,5 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { exerciseRegistry } from '../exercises/index.js';
+import { AIExercise } from '../exercises/AIExercise.js';
+import { generateQuestionsWithClaude } from '../services/claudeService.js';
 import { ExerciseSession } from '../types/exercises.js';
 
 const router = Router();
@@ -14,23 +16,46 @@ router.get('/available', (_req: Request, res: Response) => {
 });
 
 // Get specific exercise
-router.get('/:type', (req: Request, res: Response) => {
-  const { type } = req.params;
-  const questions = exerciseRegistry.getQuestions(type as any);
-  const metadata = exerciseRegistry.getMetadata(type as any);
+router.get('/:type', async (req: Request, res: Response) => {
+  try {
+    const { type } = req.params;
+    const exercise = exerciseRegistry.getExercise(type as any);
+    const metadata = exerciseRegistry.getMetadata(type as any);
 
-  if (!questions || !metadata) {
-    return res.status(404).json({
+    if (!exercise || !metadata) {
+      return res.status(404).json({
+        success: false,
+        error: 'Exercise type not found'
+      });
+    }
+
+    // Check if this is an AI exercise
+    if (exercise instanceof AIExercise) {
+      // Generate questions on demand using Claude
+      const prompt = exercise.getPrompt();
+      const questions = await generateQuestionsWithClaude(prompt);
+
+      return res.json({
+        success: true,
+        metadata,
+        questions
+      });
+    }
+
+    // Regular static exercise
+    const questions = exerciseRegistry.getQuestions(type as any);
+    res.json({
+      success: true,
+      metadata,
+      questions
+    });
+  } catch (error) {
+    console.error('Error fetching exercise:', error);
+    res.status(500).json({
       success: false,
-      error: 'Exercise type not found'
+      error: error instanceof Error ? error.message : 'Failed to fetch exercise'
     });
   }
-
-  res.json({
-    success: true,
-    metadata,
-    questions
-  });
 });
 
 // Submit exercise answers
